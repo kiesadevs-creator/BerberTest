@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Klas Berber | Randevu &amp; Yönetim</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'serif'],
+          },
+          colors: {
+            obsidian: '#090b10',
+            charcoal: '#11151f',
+            surface: '#161b28',
+            gold: {
+              300: '#fcd34d',
+              400: '#fbbf24',
+              500: '#e5a93c',
+              600: '#c28822',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(229, 169, 60, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(229, 169, 60, 0.06), transparent 32%),
+        #090b10;
+      color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    .editorial-title {
+      font-family: 'Cormorant Garamond', serif;
+      letter-spacing: 0.02em;
+    }
+
+    .glass-card {
+      background: linear-gradient(180deg, rgba(22, 27, 40, 0.92) 0%, rgba(15, 19, 29, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .gold-border {
+      border-color: rgba(229, 169, 60, 0.55) !important;
+      box-shadow: 0 0 0 1px rgba(229, 169, 60, 0.25), 0 12px 28px rgba(229, 169, 60, 0.12);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-up {
+      animation: fadeSlideUp 0.24s ease-out forwards;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-in {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Üst Editorial Header -->
+  <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-xl border-b border-white/[0.07]">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+          <i class="fa-solid fa-scissors text-lg -rotate-45"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="headerShopName" class="editorial-title text-2xl font-bold text-white leading-none truncate">
+              Klas Berber
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              Atelier
+            </span>
+          </div>
+          <p id="headerSubtitle" class="text-xs text-slate-400 truncate mt-0.5">
+            Modern Erkek Kuaförü &amp; Randevu Sistemi
+          </p>
+        </div>
+      </div>
+
+      <!-- Bağlantı & Senkron Rozeti -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="syncStatusBtn" type="button" title="Senkronizasyon modu"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-white/10 text-xs font-medium text-slate-300 hover:border-amber-500/40 transition">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="syncLabel">Yerel + Canlı</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Üst Sekme Barı (Masaüstü & Mobil Uyumlu) -->
+    <div class="max-w-4xl mx-auto px-4 pb-3">
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-charcoal border border-white/[0.07]">
+        <button id="navCustomerTop" type="button"
+          class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md">
+          <i class="fa-regular fa-calendar-check"></i>
+          <span>Randevu Al</span>
+        </button>
+        <button id="navAdminTop" type="button"
+          class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all text-slate-400 hover:text-white">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Admin Paneli</span>
+          <span id="adminLockDot" class="w-1.5 h-1.5 rounded-full bg-amber-400/80 hidden"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 pb-24">
+
+    <!-- ==================================================== -->
+    <!-- MÜŞTERİ RANDEVU EKRANI                               -->
+    <!-- ==================================================== -->
+    <section id="customerSection" class="space-y-5 anim-up">
+
+      <!-- Tarih Şeridi (Bugün + Önümüzdeki 7 Gün) -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-400">Tarih Seçimi</p>
+            <h2 id="customerDateHeading" class="text-base sm:text-lg font-bold text-white mt-0.5">--</h2>
+          </div>
+          <span id="dayClosedBadge" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+            Bugün Kapalı
+          </span>
+        </div>
+        <div id="dateStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Berber / Koltuk Seçimi -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-400">Usta Seçimi</p>
+          <span class="text-xs text-slate-400">Koltuk müsaitliği</span>
+        </div>
+        <div id="barberSelector" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Hizmetler (Admin Fiyatlarıyla Canlı) -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-400">1. Hizmet Seçin</p>
+          <span class="text-xs text-slate-400">Güncel salon fiyatları</span>
+        </div>
+        <div id="customerServicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Saat Izgarası -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-400">2. Saat Seçin</p>
+            <p id="workingHoursHint" class="text-xs text-slate-400 mt-0.5">09:00 - 21:00</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-medium text-slate-300">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Müsait</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>Dolu</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>Kapalı</span>
+          </div>
+        </div>
+
+        <div id="customerSlotsGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5"></div>
+
+        <div class="mt-4 p-3 rounded-2xl bg-obsidian/70 border border-white/[0.06] flex items-start gap-2.5 text-xs text-slate-400">
+          <i class="fa-solid fa-shield-halved text-amber-400 mt-0.5"></i>
+          <span>Gizlilik koruması: Dolu saatlerde diğer müşterilerin ad veya telefon bilgileri <strong class="text-slate-200">asla gösterilmez</strong>.</span>
+        </div>
+      </div>
+
+      <!-- Son Randevu Makbuzu (Varsa) -->
+      <div id="lastReceiptCard" class="hidden glass-card rounded-3xl p-4 sm:p-5 border border-emerald-500/30">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i class="fa-solid fa-receipt"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Son Randevu Fişi</p>
+              <p id="receiptSummary" class="text-sm font-semibold text-white mt-0.5"></p>
+              <p id="receiptCode" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+          </div>
+          <button id="clearReceiptBtn" type="button" class="text-xs text-slate-400 hover:text-white">Gizle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- ADMİN PANELİ (ŞİFRE: test123)                        -->
+    <!-- ==================================================== -->
+    <section id="adminSection" class="hidden space-y-5 anim-up">
+
+      <!-- Giriş Kartı -->
+      <div id="adminLoginCard" class="glass-card rounded-3xl p-6 sm:p-8 max-w-md mx-auto text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-2xl mb-4">
+          <i class="fa-solid fa-key"></i>
+        </div>
+        <h2 class="editorial-title text-3xl font-bold text-white">Berber Paneli</h2>
+        <p class="text-sm text-slate-400 mt-1">
+          Randevuları yönetmek, fiyatları güncellemek ve saat kapatmak için giriş yapın.
+        </p>
+        <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-xs font-semibold text-amber-300">
+          <i class="fa-solid fa-circle-info"></i> Test Şifresi: <code class="font-mono">test123</code>
+        </div>
+
+        <form id="adminLoginForm" class="mt-5 space-y-3 text-left">
+          <div>
+            <label for="adminPasswordInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Yönetici Şifresi</label>
+            <div class="relative">
+              <input id="adminPasswordInput" type="password" autocomplete="current-password" required
+                placeholder="test123"
+                class="w-full h-12 pl-4 pr-12 rounded-2xl bg-obsidian border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition" />
+              <button id="togglePasswordBtn" type="button" aria-label="Şifreyi göster"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1.5">
+                <i class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+          </div>
+          <p id="adminLoginError" class="hidden text-xs font-semibold text-rose-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Şifre hatalı. Demo şifresi: test123</span>
+          </p>
+          <button type="submit"
+            class="w-full h-12 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition active:scale-[0.99]">
+            Panele Giriş Yap
+          </button>
+        </form>
+      </div>
+
+      <!-- Yetkili Admin Paneli -->
+      <div id="adminDashboard" class="hidden space-y-5">
+
+        <!-- Üst Admin Araç Çubuğu -->
+        <div class="glass-card rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <input id="adminDatePicker" type="date"
+              class="h-10 px-3 rounded-xl bg-obsidian border border-white/10 text-sm font-medium text-white focus:outline-none focus:border-amber-400" />
+            <span id="adminDayStatusLabel" class="text-xs font-semibold text-emerald-400">Açık Gün</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="openFirebaseDrawerBtn" type="button"
+              class="h-10 px-3.5 rounded-xl bg-surface hover:bg-white/10 border border-white/10 text-xs font-semibold text-amber-300 flex items-center gap-2 transition">
+              <i class="fa-solid fa-database"></i>
+              <span>Firebase Ayarı</span>
+            </button>
+            <button id="adminLogoutBtn" type="button"
+              class="h-10 px-3.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Çıkış</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Kartları -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="glass-card rounded-2xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Randevu</p>
+            <p id="kpiBookings" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tahmini Ciro</p>
+            <p id="kpiRevenue" class="text-xl sm:text-3xl font-extrabold text-emerald-400 mt-1">0 ₺</p>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Açık / Kapalı</p>
+            <p id="kpiSlots" class="text-lg sm:text-2xl font-extrabold text-white mt-1.5">0 / 0</p>
+          </div>
+        </div>
+
+        <!-- Admin Alt Sekmeleri -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+          <button data-admin-tab="appointments" type="button"
+            class="admin-subtab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 shrink-0">
+            Randevular
+          </button>
+          <button data-admin-tab="hours" type="button"
+            class="admin-subtab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-surface text-slate-300 border border-white/10 shrink-0">
+            Saat &amp; Gün Yönetimi
+          </button>
+          <button data-admin-tab="services" type="button"
+            class="admin-subtab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-surface text-slate-300 border border-white/10 shrink-0">
+            Fiyat &amp; Hizmetler
+          </button>
+          <button data-admin-tab="settings" type="button"
+            class="admin-subtab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-surface text-slate-300 border border-white/10 shrink-0">
+            Salon Ayarları
+          </button>
+        </div>
+
+        <!-- 1. Randevular Listesi -->
+        <div id="adminTabAppointments" class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-white">Seçili Gün Randevuları</h3>
+            <span id="adminAppointmentsCount" class="text-xs text-slate-400">0 kayıt</span>
+          </div>
+          <div id="adminAppointmentsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 2. Saat & Çalışma Saati Yönetimi -->
+        <div id="adminTabHours" class="hidden glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.07]">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-white">Çalışma Saatleri &amp; Tatil Günü</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Aralık belirleyin, tüm günü kapatın veya tek tek saatleri aç/kapat.</p>
+            </div>
+            <button id="toggleDayOffBtn" type="button"
+              class="px-4 py-2 rounded-xl text-xs font-bold border transition">
+              Tüm Günü Kapat
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="workStartSelect" class="block text-xs text-slate-400 mb-1">Başlangıç</label>
+              <select id="workStartSelect" class="w-full h-10 px-3 rounded-xl bg-obsidian border border-white/10 text-sm text-white"></select>
+            </div>
+            <div>
+              <label for="workEndSelect" class="block text-xs text-slate-400 mb-1">Bitiş</label>
+              <select id="workEndSelect" class="w-full h-10 px-3 rounded-xl bg-obsidian border border-white/10 text-sm text-white"></select>
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label for="intervalSelect" class="block text-xs text-slate-400 mb-1">Aralık</label>
+              <select id="intervalSelect" class="w-full h-10 px-3 rounded-xl bg-obsidian border border-white/10 text-sm text-white">
+                <option value="60">60 Dakika</option>
+                <option value="30">30 Dakika</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="adminSlotsManagerGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- 3. Fiyat & Hizmet Editörü -->
+        <div id="adminTabServices" class="hidden glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-white">Hizmet &amp; Fiyat Listesi</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Değişiklikler müşteri ekranına anında yansır.</p>
+          </div>
+
+          <form id="addServiceForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-obsidian/70 p-3.5 rounded-2xl border border-white/[0.06]">
+            <input id="newServiceName" type="text" required placeholder="Hizmet adı (ör. Fön)"
+              class="sm:col-span-2 h-10 px-3 rounded-xl bg-surface border border-white/10 text-sm text-white" />
+            <input id="newServicePrice" type="number" min="10" step="10" required placeholder="Fiyat (₺)"
+              class="h-10 px-3 rounded-xl bg-surface border border-white/10 text-sm text-white" />
+            <button type="submit"
+              class="h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">
+              + Ekle
+            </button>
+          </form>
+
+          <div id="adminServicesList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 4. Salon Ayarları -->
+        <div id="adminTabSettings" class="hidden glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-white">Salon Bilgileri &amp; Veri</h3>
+          <form id="salonSettingsForm" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              
