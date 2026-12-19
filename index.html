@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Berber Randevu</title>
+  <style>
+    :root {
+      --bg: #0f1012;
+      --panel: #17191d;
+      --card: #1f2228;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #e11d48;
+      --accent-2: #10b981;
+      --border: #2d3139;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .app { max-width: 720px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .tabs { display: flex; gap: 8px; }
+    button { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); border-color: var(--accent); }
+    button.success { background: var(--accent-2); border-color: var(--accent-2); color: #052e16; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-top: 10px; }
+    .slot { padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); text-align: center; font-weight: 600; cursor: pointer; }
+    .slot.selected { border-color: var(--accent); outline: 2px solid rgba(225, 29, 72, 0.35); }
+    .slot.booked, .slot.closed { opacity: 0.55; cursor: not-allowed; background: #141518; }
+    .badge { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--card); margin-bottom: 8px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .hidden { display: none; }
+    .status { font-size: 0.85rem; padding: 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1 id="shopTitle">Kiesa Barber Studio</h1>
+        <div class="muted" id="syncBadge">Yerel + Sekme Senkronizasyonu Aktif</div>
+      </div>
+      <div class="tabs">
+        <button id="tabClient" class="primary" onclick="switchTab('client')">Müşteri</button>
+        <button id="tabAdmin" onclick="switchTab('admin')">Admin</button>
+      </div>
+    </header>
+
+    <section id="clientView" class="panel">
+      <div class="row">
+        <div>
+          <label>Tarih</label>
+          <input type="date" id="dateInput" onchange="renderSlots()" />
+        </div>
+        <div>
+          <label>Hizmet</label>
+          <select id="serviceSelect" onchange="renderSlots()"></select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Ad Soyad</label>
+          <input type="text" id="nameInput" placeholder="Örn: Deniz" />
+        </div>
+        <div>
+          <label>Telefon</label>
+          <input type="tel" id="phoneInput" placeholder="05xx xxx xx xx" />
+        </div>
+      </div>
+      <label>Saat Seçimi (Dolu saatlerde isim gizlidir)</label>
+      <div id="slotsGrid" class="slots"></div>
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="primary" onclick="bookAppointment()">Randevu Al</button>
+      </div>
+      <div id="clientStatus" class="status hidden"></div>
+    </section>
+
+    <section id="adminView" class="hidden">
+      <div id="adminLoginBox" class="panel">
+        <label>Admin Şifresi</label>
+        <div style="display:flex; gap:8px;">
+          <input type="password" id="adminPass" placeholder="test123" />
+          <button class="success" onclick="loginAdmin()">Giriş</button>
+        </div>
+        <div id="loginMsg" class="muted" style="margin-top:8px;">Test şifresi: <strong>test123</strong></div>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <div class="panel">
+          <h3>Dükkan &amp; Çalışma Saatleri</h3>
+          <div class="row">
+            <div>
+              <label>Dükkan Adı</label>
+              <input type="text" id="cfgShopName" />
+            </div>
+            <div>
+              <label>Başlangıç Saati</label>
+              <input type="number" id="cfgStartHour" min="0" max="23" />
+            </div>
+            <div>
+              <label>Bitiş Saati</label>
+              <input type="number" id="cfgEndHour" min="1" max="24" />
+            </div>
+          </div>
+          <button class="success" onclick="saveSettings()">Ayarları Kaydet</button>
+        </div>
+
+        <div class="panel">
+          <h3>Hizmetler ve Fiyatlar</h3>
+          <div id="servicesList"></div>
+          <div class="row" style="margin-top:10px;">
+            <input type="text" id="newServiceName" placeholder="Yeni hizmet (örn: Sakal)" />
+            <input type="number" id="newServicePrice" placeholder="Fiyat (TL)" />
+            <button onclick="addService()">Ekle</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Seçili Tarihte Saat Kapat / Aç</h3>
+          <div id="adminSlotsGrid" class="slots"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Randevular</h3>
+          <div id="appointmentsList"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Firebase Ayarı (Opsiyonel - Farklı Cihazlar İçin)</h3>
+          <textarea id="firebaseJson" rows="4" placeholder='{"apiKey":"...","projectId":"..."}'></textarea>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button onclick="saveFirebase()">Kaydet</button>
+            <button onclick="logoutAdmin()">Çıkış</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "berber_randevu_v1";
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("berber_randevu_sync") : null;
+    let selectedSlot = null;
+    let isAdmin = false;
+
+    const defaultState = {
+      shopName: "Kiesa Barber Studio",
+      startHour: 9,
+      endHour: 20,
+      services: [
+        { id: "s1", name: "Saç Kesimi", price: 400 },
+        { id: "s2", name: "Saç + Sakal", price: 600 }
+      ],
+      closedSlots: {},
+      appointments: [],
+      firebaseConfig: ""
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (channel) channel.postMessage({ type: "sync", state });
+      renderAll();
+    }
+
+    if (channel) {
+      channel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === "sync") {
+          state = { ...defaultState, ...ev.data.state };
+          renderAll();
+        }
+      };
+    }
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function switchTab(tab) {
+      document.getElementById("clientView").classList.toggle("hidden", tab !== "client");
+      document.getElementById("adminView").classList.toggle("hidden", tab !== "admin");
+      document.getElementById("tabClient").classList.toggle("primary", tab === "client");
+      document.getElementById("tabAdmin").classList.toggle("primary", tab === "admin");
+    }
+
+    function loginAdmin() {
+      const pass = document.getElementById("adminPass").value.trim();
+      if (pass === "test123") {
+        isAdmin = true;
+        document.getElementById("adminLoginBox").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        renderAdmin();
+      } else {
+        document.getElementById("loginMsg").textContent = "Hatalı şifre. Test şifresi: test123";
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      document.getElementById("adminPass").value = "";
+      document.getElementById("adminDashboard").classList.add("hidden");
+      document.getElementById("adminLoginBox").classList.remove("hidden");
+    }
+
+    function getHours() {
+      const list = [];
+      for (let h = state.startHour; h < state.endHour; h++) {
+        list.push(`${String(h).padStart(2, "0")}:00`);
+      }
+      return list;
+    }
+
+    function renderServicesSelect() {
+      const sel = document.getElementById("serviceSelect");
+      const current = sel.value;
+      sel.innerHTML = state.services.map(s => `<option value="${s.id}">${s.name} - ${s.price} TL</option>`).join("");
+      if (current && state.services.some(s => s.id === current)) sel.value = current;
+    }
+
+    function renderSlots() {
+      const date = document.getElementById("dateInput").value || todayStr();
+      const grid = document.getElementById("slotsGrid");
+      const closed = state.closedSlots[date] || [];
+      const booked = state.appointments.filter(a => a.date === date && a.status !== "cancelled").map(a => a.time);
+
+      grid.innerHTML = "";
+      getHours().forEach(time => {
+        const isClosed = closed.includes(time);
+        const isBooked = booked.includes(time);
+        const div = document.createElement("div");
+        div.className = "slot" + (isClosed ? " closed" : "") + (isBooked ? " booked" : "") + (selectedSlot === time ? " selected" : "");
+        div.innerHTML = `${time}<span class="badge">${isClosed ? "Kapalı" : isBooked ? "Dolu" : "Müsait"}</span>`;
+        if (!isClosed && !isBooked) {
+          div.onclick = () => { selectedSlot = time; renderSlots(); };
+        }
+        grid.appendChild(div);
+      });
+    }
+
+    function bookAppointment() {
+      const date = document.getElementById("dateInput").value || todayStr();
+      const serviceId = document.getElementById("serviceSelect").value;
+      const name = document.getElementById("nameInput").value.trim();
+      const phone = document.getElementById("phoneInput").value.trim();
+      const statusBox = document.getElementById("clientStatus");
+      statusBox.classList.remove("hidden");
+
+      if (!name || !phone || !selectedSlot) {
+        statusBox.textContent = "Lütfen ad, telefon ve müsait bir saat seç.";
+        return;
+      }
+
+      const closed = state.closedSlots[date] || [];
+      const exists = state.appointments.some(a => a.date === date && a.time === selectedSlot && a.status !== "cancelled");
+      if (closed.includes(selectedSlot) || exists) {
+        statusBox.textContent = "Bu saat az önce doldu veya kapatıldı.";
+        selectedSlot = null;
+        renderSlots();
+        return;
+      }
+
+      const svc = state.services.find(s => s.id === serviceId) || state.services[0];
+      state.appointments.push({
+        id: "apt_" + Date.now(),
+        date,
+        time: selectedSlot,
+        serviceName: svc ? svc.name : "Hizmet",
+        price: svc ? svc.price : 0,
+        name,
+        phone,
+        status: "confirmed"
+      });
+      selectedSlot = null;
+      saveState();
+      statusBox.textContent = `Randevu kaydedildi: ${date} ${state.appointments.at(-1).time}`;
+      document.getElementById("nameInput").value = "";
+      document.getElementById("phoneInput").value = "";
+    }
+
+    function saveSettings() {
+      state.shopName = document.getElementById("cfgShopName").value.trim() || "Berber Randevu";
+      state.startHour = Math.max(0, Math.min(22, Number(document.getElementById("cfgStartHour").value) || 9));
+      state.endHour = Math.max(state.startHour + 1, Math.min(24, Number(document.getElementById("cfgEndHour").value) || 20));
+      saveState();
+    }
+
+    function addService() {
+      const name = document.getElementById("newServiceName").value.trim();
+      const price = Number(document.getElementById("newServicePrice").value) || 0;
+      if (!name) return;
+      state.services.push({ id: "s_" + Date.now(), name, price });
+      document.getElementById("newServiceName").value = "";
+      document.getElementById("newServicePrice").value = "";
+      saveState();
+    }
+
+    function removeService(id) {
+      if (state.services.length <= 1) return;
+      state.services = state.services.filter(s => s.id !== id);
+      saveState();
+    }
+
+    function toggleClosedSlot(time) {
+      const date = document.getElementById("dateInput").value || todayStr();
+      const arr = state.closedSlots[date] || [];
+      state.closedSlots[date] = arr.includes(time) ? arr.filter(t => t !== time) : [...arr, time];
+      saveState();
+    }
+
+    function cancelAppointment(id) {
+      const apt = state.appointments.find(a => a.id === id);
+      if (apt) apt.status = "cancelled";
+      saveState();
+    }
+
+    function saveFirebase() {
+      state.firebaseConfig = document.getElementById("firebaseJson").value.trim();
+      saveState();
+      alert("Firebase ayarı kaydedildi (çoklu cihaz senkronizasyonu için SDK entegrasyonu gerekir).");
+    }
+
+    function renderAdmin() {
+      if (!isAdmin) return;
+      document.getElementById("cfgShopName").value = state.shopName;
+      document.getElementById("cfgStartHour").value = state.startHour;
+      document.getElementById("cfgEndHour").value = state.endHour;
+      document.getElementById("firebaseJson").value = state.firebaseConfig || "";
+
+      document.getElementById("servicesList").innerHTML = state.services.map(s => `
+        <div class="list-item">
+          <div><strong>${s.name}</strong> <span class="muted">${s.price} TL</span></div>
+          <button onclick="removeService('${s.id}')">Sil</button>
+        </div>
+      `).join("");
+
+      const date = document.getElementById("dateInput").value || todayStr();
+      const closed = state.closedSlots[date] || [];
+      document.getElementById("adminSlotsGrid").innerHTML = getHours().map(time => {
+        const isClosed = closed.includes(time);
+        return `<div class="slot ${isClosed ? "closed" : ""}" onclick="toggleClosedSlot('${time}')">${time}<span class="badge">${isClosed ? "Kapalı (Aç)" : "Açık (Kapat)"}</span></div>`;
+      }).join("");
+
+      const activeApts = state.appointments.filter(a => a.status !== "cancelled");
+      document.getElementById("appointmentsList").innerHTML = activeApts.length
+        ? activeApts.map(a => `
+            <div class="list-item">
+              <div><strong>${a.date} ${a.time}</strong> — ${a.name} (${a.phone}) <span class="muted">${a.serviceName} · ${a.price} TL</span></div>
+              <button onclick="cancelAppointment('${a.id}')">İptal</button>
+            </div>
+          `).join("")
+        : `<div class="muted">Aktif randevu yok.</div>`;
+    }
+
+    function renderAll() {
+      document.getElementById("shopTitle").textContent = state.shopName;
+      renderServicesSelect();
+      renderSlots();
+      renderAdmin();
+    }
+
+    document.getElementById("dateInput").value = todayStr();
+    renderAll();
+  </script>
+</body>
+</html>
